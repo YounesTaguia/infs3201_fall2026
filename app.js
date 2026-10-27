@@ -69,6 +69,22 @@ app.get('/customer', async (req, res) => {
     }
 })
 
+
+app.get('/orders', async (req, res) => {
+    try {
+        let orders = await business.getAllOrders()
+
+        res.render('orders', {
+            orders
+        })
+    }
+    catch (error) {
+        console.error(error)
+        res.status(500).send('Unable to load orders')
+    }
+})
+
+
 app.listen(3000, () => {
     console.log('Server running at http://localhost:3000')
 })

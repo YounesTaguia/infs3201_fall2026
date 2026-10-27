@@ -1,0 +1,36 @@
+
+<h2>Order Summary</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th>Order ID</th>
+            <th>Customer ID</th>
+            <th>Order Date</th>
+            <th>Status</th>
+            <th>Total (QAR)</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {{#each orders}}
+        <tr>
+            <td>{{this.orderId}}</td>
+            <td>{{this.customerId}}</td>
+            <td>{{this.orderDate}}</td>
+            <td class="{{this.status}}">{{this.status}}</td>
+            <td>{{this.total}}</td>
+            <td>
+                <a href="/orders/{{this.orderId}}/status">
+                    Update Status
+                </a>
+            </td>
+        </tr>
+        {{else}}
+        <tr>
+            <td colspan="6">No orders found.</td>
+        </tr>
+        {{/each}}
+    </tbody>
+</table>
