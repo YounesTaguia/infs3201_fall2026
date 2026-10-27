@@ -1,34 +1,43 @@
-# Assignment 1
-The solution provided for assignment 1 is somewhat sketchy!  This was done on purpose so that there will be a bit more work to be done for the students who use this as a starting point for Assignment 2
+# INFS3201 Assignment 3 — Laundry Order Management
 
-# Assignment 2
-It should be closer to a good design. We specifically loaded the .env variables at the start of the
-application and just used them in the business layer.  To be honest we really wouldn't use a 
-.env file for business configuration but might consider a json file instead.  The .env file is excellent for things that would actually change depending on the deployment location such as the port number, the ip address, the URL if it is needed, etc.  We included the .env this time just as a demonstration of what we could use it for.
+Node.js, Express, Handlebars and the official MongoDB driver. The application uses a three-layer structure:
 
+- `app.js` handles HTTP requests and renders pages.
+- `business.js` provides customer, order, and pricing logic.
+- `persistence.js` is the only module that accesses MongoDB.
 
+## Setup
 
+1. Run `npm install` in this folder.
+2. Copy `.env.example` to `.env`.
+3. Replace the `MONGODB_URI` placeholder in `.env` with your own Atlas URI. Never commit `.env` to GitHub.
+4. In MongoDB Atlas, use database `infs3201_fall2026` and collections `customers`, `services`, and `orders`. Populate them with the course-provided data if they are empty.
+5. Run `npm start` and browse to `http://localhost:3000`.
 
-## Assignment 3 - MongoDB Persistence
+### Pages
 
-The application uses MongoDB instead of JSON files for data storage.
+- `/` — Home and navigation
+- `/services` — Laundry service list
+- `/customer` — Customer lookup by customer ID, including that customer's orders
+- `/orders` — All orders and status links
+- `/orders/:orderId/status` — Update an order's status through a form
 
-Database: infs3201_fall2026
+Status progression follows `Received → Washing → Ready → Delivered`. Invalid or backwards updates are rejected. After a successful update the browser redirects to the orders page.
 
-Collections:
-- customers
-- services
-- orders
+### MongoDB indexes
 
-### MongoDB Indexes
+Create and verify the following ascending indexes using MongoDB Compass or Atlas:
 
-The following indexes were created using MongoDB Compass:
+| Collection | Field | Direction |
+| --- | --- | --- |
+| `customers` | `customerId` | Ascending |
+| `services` | `serviceId` | Ascending |
+| `orders` | `orderId` | Ascending |
+| `orders` | `customerId` | Ascending |
 
-- customers: customerId (Ascending)
-- services: serviceId (Ascending)
-- orders: orderId (Ascending)
-- orders: customerId (Ascending)
+### Final submission reminders
 
-These indexes improve searching for customers, services, and orders.
-
-The application uses the official MongoDB Node.js driver.
+- Keep `.env` and `node_modules` out of the submitted ZIP and Git repository.
+- Push your local work to your own private GitHub repository.
+- Check your course requirements for the required commit history, `Assignment 3` tag/release, instructor collaborator, and D2L submission link.
+- The project folder alone does not create the MongoDB indexes, GitHub history, or D2L submission.

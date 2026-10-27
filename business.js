@@ -46,28 +46,17 @@ export async function updateOrderStatus(oid, newStatus) {
 }
 
 async function computeOrderTotal(orderItems) {
-    let total = 0
+    let pricedItems = []
 
     for (let item of orderItems) {
         let service = await getService(item.serviceId)
 
-        if (service) {
-            total += service.price * item.quantity
+        if (!service || !Number.isInteger(item.quantity) || item.quantity <= 0) {
+            throw new Error('Invalid order item')
         }
+        pricedItems.push({ price: service.price, quantity: item.quantity })
     }
-
-    if (total < 25) {
-        total = 25
-    }
-
-    let delivery = 10
-
-    if (total > 50) {
-        delivery = 0
-    }
-
-    total += delivery
-    return total
+    return computeSubTotals(pricedItems).total
 }
 
 export async function createNewOrder(customerId, orderItems) {
@@ -77,7 +66,10 @@ export async function createNewOrder(customerId, orderItems) {
         return null
     }
 
-    let totals = computeSubTotals(orderItems)
+    if (!Array.isArray(orderItems) || orderItems.length === 0) {
+        return null
+    }
+    let total = await computeOrderTotal(orderItems)
     let today = new Date()
     let orderDate = today.toISOString().substring(0, 10)
 
@@ -86,7 +78,7 @@ export async function createNewOrder(customerId, orderItems) {
         orderDate: orderDate,
         status: 'Received',
         items: orderItems,
-        total: totals.total
+        total: total
     }
 
     return await persistence.createOrder(order)
@@ -105,7 +97,7 @@ function computeSubTotals(items) {
 
     let minOrderAdjustment = 0
 
-    if (minimum_charge) {
+    if (subTotal < minimum_charge) {
         minOrderAdjustment = minimum_charge - subTotal
     }
 

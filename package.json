@@ -1,23 +1,24 @@
 {
   "name": "infs3201-fall2026",
   "version": "1.0.0",
-  "description": "",
+  "description": "INFS3201 Assignment 3 laundry ordering system with MongoDB and Express",
   "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node app.js",
+    "test": "node --check app.js && node --check business.js && node --check persistence.js"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/robert-ford-udst/infs3201-fall2026.git"
+    "url": "git+https://github.com/YounesTaguia/infs3201_fall2026.git"
   },
   "keywords": [],
-  "author": "",
+  "author": "Younes Taguia",
   "license": "ISC",
   "type": "module",
   "bugs": {
-    "url": "https://github.com/robert-ford-udst/infs3201-fall2026/issues"
+    "url": "https://github.com/YounesTaguia/infs3201_fall2026/issues"
   },
-  "homepage": "https://github.com/robert-ford-udst/infs3201-fall2026#readme",
+  "homepage": "https://github.com/YounesTaguia/infs3201_fall2026#readme",
   "dependencies": {
     "dotenv": "^17.4.2",
     "express": "^5.3.0",
