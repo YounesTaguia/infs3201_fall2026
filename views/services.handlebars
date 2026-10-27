@@ -1,0 +1,24 @@
+
+<h2>Laundry Services</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th>Service ID</th>
+            <th>Service Name</th>
+            <th>Unit</th>
+            <th>Price (QAR)</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {{#each services}}
+        <tr>
+            <td>{{this.serviceId}}</td>
+            <td>{{this.name}}</td>
+            <td>{{this.unit}}</td>
+            <td>{{this.price}}</td>
+        </tr>
+        {{/each}}
+    </tbody>
+</table>

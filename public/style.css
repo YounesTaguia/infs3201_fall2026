@@ -1,0 +1,80 @@
+
+body {
+    font-family: Arial, sans-serif;
+    margin: 30px;
+    background-color: #f5f5f5;
+    color: #222;
+}
+
+header {
+    margin-bottom: 30px;
+}
+
+h1 {
+    color: #234b70;
+}
+
+nav {
+    background-color: #234b70;
+    padding: 15px;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    margin-right: 20px;
+}
+
+nav a:hover {
+    text-decoration: underline;
+}
+
+main {
+    background-color: white;
+    padding: 20px;
+    border-radius: 5px;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    margin-top: 20px;
+}
+
+table, th, td {
+    border: 1px solid black;
+}
+
+th, td {
+    padding: 10px;
+    text-align: left;
+}
+
+th {
+    background-color: #e5e5e5;
+}
+
+.Received {
+    background-color: #fff3cd;
+}
+
+.Washing {
+    background-color: #cce5ff;
+}
+
+.Ready {
+    background-color: #d4edda;
+}
+
+.Delivered {
+    background-color: #e2e3e5;
+}
+
+.error {
+    color: red;
+}
+
+input, select, button {
+    padding: 8px;
+    margin: 5px;
+}
