@@ -1,0 +1,26 @@
+
+<h2>Update Order Status</h2>
+
+<p><strong>Order ID:</strong> {{order.orderId}}</p>
+<p><strong>Current Status:</strong> {{order.status}}</p>
+
+{{#if error}}
+    <p class="error">{{error}}</p>
+{{/if}}
+
+<form action="/orders/{{order.orderId}}/status" method="POST">
+    <label for="status">New Status:</label>
+
+    <select id="status" name="status" required>
+        <option value="Received">Received</option>
+        <option value="Washing">Washing</option>
+        <option value="Ready">Ready</option>
+        <option value="Delivered">Delivered</option>
+    </select>
+
+    <button type="submit">Change Status</button>
+</form>
+
+<p>
+    <a href="/orders">Back to Orders</a>
+</p>

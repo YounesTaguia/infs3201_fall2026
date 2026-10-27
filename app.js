@@ -22,6 +22,7 @@ app.get('/', (req, res) => {
 app.get('/services', async (req, res) => {
     try {
         let services = await business.getServices()
+
         res.render('services', { services })
     }
     catch (error) {
@@ -69,7 +70,6 @@ app.get('/customer', async (req, res) => {
     }
 })
 
-
 app.get('/orders', async (req, res) => {
     try {
         let orders = await business.getAllOrders()
@@ -84,6 +84,55 @@ app.get('/orders', async (req, res) => {
     }
 })
 
+app.get('/orders/:orderId/status', async (req, res) => {
+    try {
+        let order = await business.getOrderDetails(req.params.orderId)
+
+        if (!order) {
+            return res.status(404).send(
+                'Order not found. <a href="/orders">Back to Orders</a>'
+            )
+        }
+
+        res.render('updateStatus', {
+            order
+        })
+    }
+    catch (error) {
+        console.error(error)
+        res.status(500).send('Unable to load order')
+    }
+})
+
+app.post('/orders/:orderId/status', async (req, res) => {
+    try {
+        let orderId = req.params.orderId
+        let newStatus = req.body.status
+
+        let order = await business.getOrderDetails(orderId)
+
+        if (!order) {
+            return res.status(404).send(
+                'Order not found. <a href="/orders">Back to Orders</a>'
+            )
+        }
+
+        let result = await business.updateOrderStatus(orderId, newStatus)
+
+        if (!result) {
+            return res.status(400).render('updateStatus', {
+                order,
+                error: 'Invalid State'
+            })
+        }
+
+        res.redirect(303, '/orders')
+    }
+    catch (error) {
+        console.error(error)
+        res.status(500).send('Unable to update order status')
+    }
+})
 
 app.listen(3000, () => {
     console.log('Server running at http://localhost:3000')
