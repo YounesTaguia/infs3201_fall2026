@@ -1,0 +1,50 @@
+
+<h2>Find Customer</h2>
+
+<form action="/customer" method="GET">
+    <label for="customerId">Customer ID:</label>
+
+    <input
+        type="text"
+        id="customerId"
+        name="customerId"
+        value="{{customerId}}"
+        required
+    >
+
+    <button type="submit">Find Customer</button>
+</form>
+
+{{#if error}}
+    <p class="error">{{error}}</p>
+{{/if}}
+
+{{#if customer}}
+    <h3>Orders for {{customer.name}}</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Order ID</th>
+                <th>Order Date</th>
+                <th>Status</th>
+                <th>Total (QAR)</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {{#each customer.orders}}
+            <tr>
+                <td>{{this.order}}</td>
+                <td>{{this.date}}</td>
+                <td>{{this.status}}</td>
+                <td>{{this.total}}</td>
+            </tr>
+            {{else}}
+            <tr>
+                <td colspan="4">No orders found for this customer.</td>
+            </tr>
+            {{/each}}
+        </tbody>
+    </table>
+{{/if}}

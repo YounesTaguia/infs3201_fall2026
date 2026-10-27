@@ -19,7 +19,6 @@ app.get('/', (req, res) => {
     res.render('home')
 })
 
-
 app.get('/services', async (req, res) => {
     try {
         let services = await business.getServices()
@@ -31,6 +30,44 @@ app.get('/services', async (req, res) => {
     }
 })
 
+app.get('/customer', async (req, res) => {
+    let customerId = typeof req.query.customerId === 'string'
+        ? req.query.customerId.trim()
+        : ''
+
+    if (req.query.customerId === undefined) {
+        return res.render('customer')
+    }
+
+    if (!customerId) {
+        return res.render('customer', {
+            error: 'Please enter a customer ID'
+        })
+    }
+
+    try {
+        let customer = await business.getCustomerInformation(customerId)
+
+        if (!customer) {
+            return res.render('customer', {
+                customerId,
+                error: 'Customer not found'
+            })
+        }
+
+        res.render('customer', {
+            customerId,
+            customer
+        })
+    }
+    catch (error) {
+        console.error(error)
+        res.status(500).render('customer', {
+            customerId,
+            error: 'Unable to retrieve customer information'
+        })
+    }
+})
 
 app.listen(3000, () => {
     console.log('Server running at http://localhost:3000')
