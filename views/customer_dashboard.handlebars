@@ -1,5 +1,7 @@
+
 <h1>Your Orders</h1>
 
+{{! Display the customer's existing laundry orders }}
 {{#if orders.length}}
     <table>
         <tr>
@@ -8,6 +10,7 @@
             <th>Status</th>
             <th>Total QAR</th>
         </tr>
+
         {{#each orders}}
             <tr>
                 <td>{{order}}</td>
@@ -20,3 +23,35 @@
 {{else}}
     <p>You have no orders yet.</p>
 {{/if}}
+
+<hr>
+
+<h2>Pickup Location Image</h2>
+
+{{! Display a confirmation after a successful upload }}
+{{#if message}}
+    <p>{{message}}</p>
+{{/if}}
+
+{{! Display the customer's existing pickup location image }}
+{{#if customer.pickupPhoto}}
+    <img src="/pickup-photo/{{customerId}}"
+         alt="Pickup location"
+         style="max-width: 200px;">
+
+    <p>You can replace your existing image below.</p>
+{{else}}
+    <p>No pickup location image uploaded.</p>
+{{/if}}
+
+{{! Form for uploading or replacing a pickup location image }}
+<form action="/upload-photo"
+      method="POST"
+      enctype="multipart/form-data">
+
+    <p>Select a JPG image (maximum 2 MB).</p>
+
+    <input type="file" name="photo" accept=".jpg" required>
+
+    <button type="submit">Upload / Replace Image</button>
+</form>

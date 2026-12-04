@@ -1,6 +1,8 @@
-import { randomUUID } from 'crypto'
-import * as persistence from './persistence.js'
 
+import { randomUUID } from 'crypto'
+import { mkdir, unlink } from 'fs/promises'
+import path from 'path'
+import * as persistence from './persistence.js'
 
 const STATUS_LIST = ['Received', 'Washing', 'Ready', 'Delivered']
 
@@ -8,60 +10,72 @@ const STATUS_LIST = ['Received', 'Washing', 'Ready', 'Delivered']
 const SESSION_MINUTES = 10
 
 /**
- * Get all services
- * @returns A list of Objects
+ * Get all services.
+ * @returns {Promise<Array>} A list of service objects
  */
 export async function getServices() {
     return await persistence.getServices()
 }
 
+/**
+ * Get information about a single service.
+ * @param {string} serviceId The service ID
+ * @returns {Promise<Object|null>} The service object or null
+ */
 export async function getService(serviceId) {
     return await persistence.getService(serviceId)
 }
 
 /**
- * Get the list of every possible order status, in the order they must occur.
- * @returns A list of strings
+ * Get the list of every possible order status,
+ * in the order they must occur.
+ * @returns {Array<string>} A list of status names
  */
 export function getStatusList() {
     return [...STATUS_LIST]
 }
 
 /**
- * Build a lookup of service ID to price so that order totals can be calculated
- * without asking the database about each item individually.
- * @returns An object whose keys are service IDs and values are prices
+ * Build a lookup of service ID to price so that order totals
+ * can be calculated without asking the database about each item.
+ * @returns {Promise<Object>} An object containing service IDs and prices
  */
 async function getPriceLookup() {
     let services = await persistence.getServices()
     let prices = {}
+
     for (let s of services) {
         prices[String(s._id)] = s.price
     }
+
     return prices
 }
 
 /**
- * Add up the price of the items in an order (no minimum charge or delivery).
- * @param {*} items The items of an order
- * @param {*} prices Lookup of service ID to price
- * @returns The total as a Number
+ * Add up the price of the items in an order
+ * without minimum charges or delivery.
+ * @param {Array} items The items of an order
+ * @param {Object} prices Lookup of service ID to price
+ * @returns {number} The total price
  */
 function sumItems(items, prices) {
     let total = 0
+
     for (let item of items) {
         let price = prices[String(item.serviceId)]
+
         if (price !== undefined) {
             total += price * item.quantity
         }
     }
+
     return total
 }
 
 /**
  * Get a customer along with a summary of their orders.
  * @param {string} cid The customer ID
- * @returns The customer object with an orders list, or null if the customer does not exist.
+ * @returns {Promise<Object|null>} Customer information and orders
  */
 export async function getCustomerInformation(cid) {
     let customer = await persistence.getCustomerInformation(cid)
@@ -69,9 +83,9 @@ export async function getCustomerInformation(cid) {
 }
 
 /**
- * Get a customer along with a summary of their orders, searching by phone number.
+ * Get a customer and their orders by searching for their phone number.
  * @param {string} phone The customer phone number
- * @returns The customer object with an orders list, or null if the customer does not exist.
+ * @returns {Promise<Object|null>} Customer information and orders
  */
 export async function getCustomerByPhone(phone) {
     let customer = await persistence.getCustomerByPhone(phone)
@@ -80,39 +94,56 @@ export async function getCustomerByPhone(phone) {
 
 /**
  * Add the order summary list to a customer.
- * @param {*} customer The customer object, or null
- * @returns The same customer with an orders list, or null if no customer was given
+ * @param {Object|null} customer The customer object or null
+ * @returns {Promise<Object|null>} The customer with their orders
  */
 async function attachOrders(customer) {
     if (!customer) {
         return null
     }
+
     let cid = customer._id
     let orders = await persistence.getCustomerOrders(cid)
     let prices = await getPriceLookup()
-    customer.orders = orders.map(ord => ({
-        order: ord._id,
-        date: ord.orderDate,
-        status: ord.status,
-        total: sumItems(ord.items, prices)
-    }))
+
+    customer.orders = []
+
+    // Build the order summary for each customer
+    for (let ord of orders) {
+        customer.orders.push({
+            order: ord._id,
+            date: ord.orderDate,
+            status: ord.status,
+            total: sumItems(ord.items, prices)
+        })
+    }
+
     return customer
 }
 
 /**
- * Get every order in the system along with the name of the customer who placed it.
- * @returns A list of objects with orderId, customer, date and status
+ * Get every order along with the name of the customer who placed it.
+ * @returns {Promise<Array>} A list of order summaries
  */
 export async function getAllOrders() {
     let orders = await persistence.getOrders()
     let names = {}
     let result = []
+
     for (let ord of orders) {
         let key = String(ord.customerId)
+
+        // Cache customer names to avoid repeated database queries
         if (!(key in names)) {
-            let customer = await persistence.getCustomerInformation(ord.customerId)
-            names[key] = customer ? customer.name : 'Unknown customer'
+            let customer = await persistence.getCustomerInformation(
+                ord.customerId
+            )
+
+            names[key] = customer
+                ? customer.name
+                : 'Unknown customer'
         }
+
         result.push({
             orderId: ord._id,
             customer: names[key],
@@ -120,47 +151,70 @@ export async function getAllOrders() {
             status: ord.status
         })
     }
+
     return result
 }
 
+/**
+ * Get details about a single order.
+ * @param {string} oid The order ID
+ * @returns {Promise<Object|null>} The order details or null
+ */
 export async function getOrderDetails(oid) {
     return await persistence.getOrderDetails(oid)
 }
 
-
 /**
- * Attempt to update the order status to a new status level following the ordering rules. 
- * The newly updated state will be stored if the state change is allowed.
- * 
+ * Attempt to update an order status following the ordering rules.
+ * The new status is stored only if the change is allowed.
  * @param {string} oid The ID of the order to change
- * @param {string} newStatus The new state that we would like to switch to.
- * @returns true if the operation is successful, false otherwise
+ * @param {string} newStatus The new order status
+ * @returns {Promise<boolean>} True if the operation is successful
  */
 export async function updateOrderStatus(oid, newStatus) {
     let order = await persistence.getOrderDetails(oid)
+
     if (!order) {
         return false
     }
+
     let currentPos = STATUS_LIST.indexOf(order.status)
     let newPos = STATUS_LIST.indexOf(newStatus)
+
+    // Prevent invalid or backward status changes
     if (newPos === -1 || newPos <= currentPos) {
         return false
     }
+
     return await persistence.updateOrderStatus(oid, newStatus)
 }
 
 /**
- * Interact with the customer to create a new order then save it to the storage.
- * @returns 
+ * Create a new customer order and save it to the database.
+ * @param {string} customerId The customer ID
+ * @param {Array} orderItems The services and quantities ordered
+ * @returns {Promise<Object|null>} The created order or null
  */
 export async function createNewOrder(customerId, orderItems) {
-    let customer = await persistence.getCustomerInformation(customerId)
+    let customer = await persistence.getCustomerInformation(
+        customerId
+    )
+
     if (!customer) {
         return null
     }
 
     let prices = await getPriceLookup()
-    let pricedItems = orderItems.map(it => ({ price: prices[String(it.serviceId)] || 0, quantity: it.quantity }))
+    let pricedItems = []
+
+    // Retrieve the price for each item
+    for (let it of orderItems) {
+        pricedItems.push({
+            price: prices[String(it.serviceId)] || 0,
+            quantity: it.quantity
+        })
+    }
+
     let totals = computeSubTotals(pricedItems)
     let today = new Date()
     let orderDate = today.toISOString().substring(0, 10)
@@ -172,26 +226,51 @@ export async function createNewOrder(customerId, orderItems) {
         items: orderItems,
         total: totals.total
     }
+
     return await persistence.createOrder(order)
 }
 
+/**
+ * Calculate the subtotal, minimum order adjustment,
+ * delivery charge and final total.
+ * @param {Array} items The items containing prices and quantities
+ * @returns {Object} The calculated order totals
+ */
 function computeSubTotals(items) {
-    const minimum_charge = Number(process.env.MINIMUM_ORDER_CHARGE) || 0
-    const free_delivery_threshold = Number(process.env.FREE_DELIVERY_THRESHOLD) || 0
-    const delivery_fee = Number(process.env.DELIVERY_CHARGE) || 0
+    const minimum_charge =
+        Number(process.env.MINIMUM_ORDER_CHARGE) || 0
+
+    const free_delivery_threshold =
+        Number(process.env.FREE_DELIVERY_THRESHOLD) || 0
+
+    const delivery_fee =
+        Number(process.env.DELIVERY_CHARGE) || 0
+
     let subTotal = 0
+
     for (let it of items) {
-        subTotal += it.quantity*it.price
+        subTotal += it.quantity * it.price
     }
+
+    // Apply the minimum order charge if required
     let minOrderAdjustment = 0
+
     if (minimum_charge) {
-        minOrderAdjustment = Math.max(0, minimum_charge - subTotal)
+        minOrderAdjustment = Math.max(
+            0,
+            minimum_charge - subTotal
+        )
     }
+
+    // Remove the delivery charge for qualifying orders
     let deliveryCharge = delivery_fee
+
     if (subTotal > free_delivery_threshold) {
         deliveryCharge = 0
     }
-    let total = subTotal + minOrderAdjustment + deliveryCharge
+
+    let total =
+        subTotal + minOrderAdjustment + deliveryCharge
 
     return {
         subTotal,
@@ -201,23 +280,40 @@ function computeSubTotals(items) {
     }
 }
 
+/**
+ * Retrieve order and customer information for a PDF invoice.
+ * Calculates the invoice totals using the existing business rules.
+ * @param {string} orderId The order ID
+ * @returns {Promise<Object|null>} The invoice information
+ */
 export async function generateInvoice(orderId) {
     let orderDetails = await persistence.getOrderDetails(orderId)
+
     if (!orderDetails) {
         return null
     }
-    let customerDetails = await persistence.getCustomerInformation(orderDetails.customerId)
+
+    let customerDetails =
+        await persistence.getCustomerInformation(
+            orderDetails.customerId
+        )
+
     let serviceItems = []
+
+    // Retrieve the service information for each ordered item
     for (let it of orderDetails.items) {
         let service = await getService(it.serviceId)
+
         serviceItems.push({
             service: service.name,
             quantity: it.quantity,
             price: service.price,
-            lineTotal: it.quantity*service.price
+            lineTotal: it.quantity * service.price
         })
     }
+
     let totals = computeSubTotals(serviceItems)
+
     return {
         order: orderDetails._id,
         date: orderDetails.orderDate,
@@ -232,60 +328,91 @@ export async function generateInvoice(orderId) {
 }
 
 /**
- * Check an email/password pair against the customers and then the staff users.  If it is
- * valid a new session is started and stored in the database.
+ * Check an email/password pair against the customers
+ * and then the staff users.
+ * If valid, a new session is created and stored in the database.
  * @param {string} email The email address
  * @param {string} password The plain text password
- * @returns An object with sessionId, userType ('customer' or 'staff') and expiry, or null if
- *          the email/password are not valid
+ * @returns {Promise<Object|null>} The session or null
  */
 export async function login(email, password) {
     let userType = 'customer'
-    let user = await persistence.findCustomerByCredentials(email, password)
+
+    let user = await persistence.findCustomerByCredentials(
+        email,
+        password
+    )
+
     if (!user) {
         userType = 'staff'
-        user = await persistence.findStaffByCredentials(email, password)
+
+        user = await persistence.findStaffByCredentials(
+            email,
+            password
+        )
     }
+
     if (!user) {
         return null
     }
+
+    // Create a unique session for the authenticated user
     let session = {
         sessionId: randomUUID(),
         userId: user._id,
         userType: userType,
         email: user.email,
-        expiry: new Date(Date.now() + SESSION_MINUTES * 60 * 1000)
+        expiry: new Date(
+            Date.now() + SESSION_MINUTES * 60 * 1000
+        )
     }
+
     await persistence.createSession(session)
+
     return session
 }
 
 /**
- * Look up a session and make sure it has not expired.  Expired sessions are deleted.  A valid
- * session is extended so that it expires SESSION_MINUTES after this request (sliding window).
- * @param {string} sessionId The id from the session cookie
- * @returns The session object, or null if there is no valid session
+ * Look up a session and make sure it has not expired.
+ * Expired sessions are deleted. Valid sessions are extended
+ * after each request using a sliding window.
+ * @param {string} sessionId The ID from the session cookie
+ * @returns {Promise<Object|null>} A valid session or null
  */
 export async function getSession(sessionId) {
     if (typeof sessionId !== 'string' || sessionId === '') {
         return null
     }
+
     let session = await persistence.getSession(sessionId)
+
     if (!session) {
         return null
     }
+
+    // Delete expired sessions
     if (session.expiry <= new Date()) {
         await persistence.deleteSession(sessionId)
         return null
     }
-    session.expiry = new Date(Date.now() + SESSION_MINUTES * 60 * 1000)
-    await persistence.updateSessionExpiry(sessionId, session.expiry)
+
+    // Extend the expiry time of a valid session
+    session.expiry = new Date(
+        Date.now() + SESSION_MINUTES * 60 * 1000
+    )
+
+    await persistence.updateSessionExpiry(
+        sessionId,
+        session.expiry
+    )
+
     return session
 }
 
 /**
- * End a session.
- * @param {string} sessionId The id from the session cookie
+ * End a session when the user logs out.
+ * @param {string} sessionId The ID from the session cookie
+ * @returns {Promise<void>}
  */
 export async function logout(sessionId) {
     if (typeof sessionId === 'string' && sessionId !== '') {
@@ -294,9 +421,82 @@ export async function logout(sessionId) {
 }
 
 /**
- * Get the length of a session in milliseconds, so the cookie can last as long as the session.
- * @returns The session length in milliseconds
+ * Get the length of a session in milliseconds so the cookie
+ * can last as long as the session.
+ * @returns {number} The session length in milliseconds
  */
 export function getSessionLength() {
     return SESSION_MINUTES * 60 * 1000
+}
+
+/**
+ * Save or replace a customer's pickup location image.
+ * The image is stored in the server's filesystem and its
+ * filename is stored in MongoDB.
+ * @param {string} customerId The authenticated customer's ID
+ * @param {Object} photo The uploaded JPG image
+ * @returns {Promise<string>} The generated image filename
+ */
+export async function savePickupPhoto(customerId, photo) {
+    let customer = await persistence.getCustomerInformation(
+        customerId
+    )
+
+    if (!customer) {
+        throw new Error('Customer not found')
+    }
+
+    // Create the photos directory if it does not exist
+    await mkdir('photos', { recursive: true })
+
+    // Generate a unique filename to prevent filename collisions
+    let filename = randomUUID() + '.jpg'
+    let filePath = path.join('photos', filename)
+
+    // Save the uploaded image to the filesystem
+    await photo.mv(filePath)
+
+    let previous
+
+    try {
+        // Store the new filename in the customer record
+        previous = await persistence.updatePickupPhoto(
+            customerId,
+            filename
+        )
+
+        if (!previous) {
+            throw new Error('Customer not found')
+        }
+
+    } catch (error) {
+        // Remove the new image if the database update fails
+        await unlink(filePath).catch(() => {})
+        throw error
+    }
+
+    // Remove the customer's previous image when replacing it
+    if (previous.pickupPhoto &&
+        /^[a-f0-9-]{36}\.jpg$/.test(previous.pickupPhoto)) {
+
+        let oldPath = path.join(
+            'photos',
+            previous.pickupPhoto
+        )
+
+        try {
+            await unlink(oldPath)
+
+        } catch (error) {
+            // Ignore missing files but report other errors
+            if (error.code !== 'ENOENT') {
+                console.error(
+                    'Photo removal failed:',
+                    error.message
+                )
+            }
+        }
+    }
+
+    return filename
 }

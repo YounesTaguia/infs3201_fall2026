@@ -1,12 +1,28 @@
 <h1>Search results</h1>
 
+{{! Display the customer's information }}
 <p>Name: {{customer.name}}</p>
 
+{{! Display the customer's pickup location image to staff }}
+<h2>Pickup Location Image</h2>
+
+{{#if customer.pickupPhoto}}
+    <img src="/pickup-photo/{{customerId}}"
+         alt="Customer pickup location"
+         style="max-width: 200px;">
+{{else}}
+    <p>No pickup location image available.</p>
+{{/if}}
+
+{{! Display all orders belonging to the customer }}
 {{#if customer.orders.length}}
     <p>Orders:</p>
+
     <ul>
         {{#each customer.orders}}
-            <li>{{order}}, {{date}}, {{status}}, total: {{total}}</li>
+            <li>
+                {{order}}, {{date}}, {{status}}, total: {{total}}
+            </li>
         {{/each}}
     </ul>
 {{else}}
