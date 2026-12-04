@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laundry Order Management</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <nav>
+        {{#if isCustomer}}
+            <a href="/customer-dashboard">Dashboard</a>
+            <a href="/services">Services</a>
+            <a href="/logout">Logout</a>
+        {{else if isStaff}}
+            <a href="/services">Services</a>
+            <a href="/staff-dashboard">Dashboard</a>
+            <a href="/customer">Search Customers</a>
+            <a href="/logout">Logout</a>
+        {{else}}
+            <a href="/login">Login</a>
+        {{/if}}
+    </nav>
+    <main>
+        {{{body}}}
+    </main>
+</body>
+</html>

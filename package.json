@@ -1,0 +1,21 @@
+{
+  "name": "infs3201-assignment4-60105831",
+  "version": "1.0.0",
+  "description": "INFS3201 Assignment 4 - Younes Taguia (60105831)",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "test": "node --check app.js && node --check business.js && node --check persistence.js && node --check db_transform.js && node --check db_add_users.js && node --check db_check.js"
+  },
+  "keywords": [],
+  "author": "Younes Taguia",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.4.2",
+    "express": "^5.3.0",
+    "express-handlebars": "^9.0.1",
+    "mongodb": "^7.7.0"
+  }
+}

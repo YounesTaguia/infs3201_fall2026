@@ -1,0 +1,12 @@
+<h1>Update Order {{order._id}}</h1>
+
+<form method="POST" action="/update-status">
+    <input type="hidden" name="orderId" value="{{order._id}}">
+    <label for="status">New Status:</label>
+    <select id="status" name="status">
+        {{#each statuses}}
+            <option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+        {{/each}}
+    </select>
+    <button type="submit">Change</button>
+</form>

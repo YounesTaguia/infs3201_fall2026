@@ -1,0 +1,11 @@
+<h1>Find Customer</h1>
+
+{{#if message}}
+    <p class="message">{{message}}</p>
+{{/if}}
+
+<form method="GET" action="/find-results">
+    <label for="customer_number">Customer Phone Number</label>
+    <input type="text" id="customer_number" name="customer_number">
+    <button type="submit">Find</button>
+</form>
