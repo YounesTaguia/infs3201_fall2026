@@ -3,6 +3,9 @@ import { engine } from 'express-handlebars'
 import dotenv from 'dotenv'
 import cookieParser from 'cookie-parser'
 import * as business from './business.js'
+import { createInvoice } from './invoice.js'
+import { sendInvoice } from './email.js'
+import { mkdir } from 'fs/promises'
 
 dotenv.config()
 
@@ -143,16 +146,38 @@ app.post('/update-status', requireStaff, async (req, res) => {
     let orderId = cleanString(req.body?.orderId)
     let newStatus = cleanString(req.body?.status)
     let order = orderId ? await business.getOrderDetails(orderId) : null
+
     if (!order) {
-        res.status(404).render('notfound', { message: 'That order does not exist.' })
+        res.status(404).render('notfound', {
+            message: 'That order does not exist.'
+        })
         return
     }
+
     let success = newStatus ? await business.updateOrderStatus(orderId, newStatus) : false
+
     if (!success) {
         res.status(400).send('Invalid State')
         return
     }
-    // Post/Redirect/Get so that refreshing the orders page does not resubmit the form
+
+    if (order.status === 'Washing' && newStatus === 'Ready') {
+        try {
+            let customer = await business.getCustomerInformation(order.customerId)
+
+            await mkdir('invoices', { recursive: true })
+
+            let filePath = 'invoices/invoice-' + orderId + '.pdf'
+
+            await createInvoice(orderId, filePath)
+            await sendInvoice(customer.email, orderId, filePath)
+        } catch (error) {
+            console.error('Invoice error:', error.message)
+            res.status(500).send('Status updated, but invoice delivery failed.')
+            return
+        }
+    }
+
     res.redirect('/staff-dashboard')
 })
 
